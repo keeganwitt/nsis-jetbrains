@@ -96,4 +96,10 @@ class NsisFormattingTest : BasePlatformTestCase() {
         val configurable = NsisCodeStyleSettingsProvider().createConfigurable(manager.createSettings(), manager.createSettings())
         try { assertNotNull(configurable.createComponent()) } finally { configurable.disposeUIResources() }
     }
+
+    fun testUnlessCaseVariantsAndSubSectionFormatting() {
+        val source = "SubSection Tools\n${'$'}{Unless} ${'$'}0 == 1\nDetailPrint a\n${'$'}{ElseUnless} ${'$'}0 == 2\nDetailPrint b\n${'$'}{EndIf}\n${'$'}{Switch} ${'$'}0\n${'$'}{Case2} 1 2\nDetailPrint pair\n${'$'}{EndSwitch}\nSubSectionEnd\n"
+        val expected = "SubSection Tools\n  ${'$'}{Unless} ${'$'}0 == 1\n    DetailPrint a\n  ${'$'}{ElseUnless} ${'$'}0 == 2\n    DetailPrint b\n  ${'$'}{EndIf}\n  ${'$'}{Switch} ${'$'}0\n    ${'$'}{Case2} 1 2\n      DetailPrint pair\n  ${'$'}{EndSwitch}\nSubSectionEnd\n"
+        assertEquals(expected, format(source))
+    }
 }

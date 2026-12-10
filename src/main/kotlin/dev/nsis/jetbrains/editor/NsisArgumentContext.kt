@@ -10,7 +10,6 @@ import dev.nsis.jetbrains.model.NsisCommandInfo
 import dev.nsis.jetbrains.model.NsisCommandMetadata
 import dev.nsis.jetbrains.model.NsisLine
 import dev.nsis.jetbrains.model.NsisModel
-import dev.nsis.jetbrains.psi.NsisTypes
 
 data class NsisArgumentContext(
     val line: NsisLine,
@@ -46,7 +45,6 @@ data class NsisArgumentContext(
                     lexer.advance()
                 }
             }
-            if (leaf?.node?.elementType == NsisTypes.NEWLINE && offset > last) return null
             val operandIndex = line.operands.indexOfFirst { offset in it.range.startOffset..it.range.endOffset }
                 .takeIf { it >= 0 } ?: line.operands.count { it.range.endOffset < offset }
             if (offset <= line.arguments.first().range.endOffset) return null

@@ -63,7 +63,7 @@ class NsisStructureElement(private val element: PsiElement, private val title: S
     }
     override fun getChildren(): Array<StructureViewTreeElement> {
         val file = element as? NsisFile ?: return emptyArray()
-        return NsisModel.get(file).blocks.filter { it.kind in setOf("function", "section", "sectiongroup", "!macro") }
+        return NsisModel.get(file).blocks.filter { it.kind in setOf("function", "section", "sectiongroup", "subsection", "!macro") }
             .map { NsisStructureElement(it.opening.element, "${it.kind.removePrefix("!")} ${it.name}") }.toTypedArray()
     }
 }

@@ -123,4 +123,21 @@ class NsisRefactoringTest : BasePlatformTestCase() {
             assertFalse(conflicts.isEmpty)
         }
     }
+
+    fun testCaseInsensitiveUsagesAndConflictDetection() {
+        val file = script("Function Setup\nFunctionEnd\nCall setup\n")
+        assertEquals(1, ReferencesSearch.search(declaration(file, "Setup")).findAll().size)
+        rename(file, "Setup", "Init")
+        assertEquals("Function Init\nFunctionEnd\nCall Init\n", file.text)
+
+        val builtinConflict = script("Var value\nDetailPrint ${'$'}value\n")
+        val varConflicts = MultiMap<com.intellij.psi.PsiElement, String>()
+        NsisRenameProcessor().findExistingNameConflicts(declaration(builtinConflict, "value"), "instdir", varConflicts)
+        assertFalse(varConflicts.isEmpty)
+
+        val dupConflict = script("Function One\nFunctionEnd\nFunction Two\nFunctionEnd\n")
+        val fnConflicts = MultiMap<com.intellij.psi.PsiElement, String>()
+        NsisRenameProcessor().findExistingNameConflicts(declaration(dupConflict, "One"), "two", fnConflicts)
+        assertFalse(fnConflicts.isEmpty)
+    }
 }

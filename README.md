@@ -27,8 +27,8 @@ does not infer compiler-specific encoding or ANSI/Unicode defaults.
 
 The implementation uses shared IntelliJ Platform APIs. The declared compatibility
 range is branches 262–263 (2026.2–2026.3). IDEA 2026.3 and Rider 2026.2.4.1 are the
-pinned verification targets; see [validation](docs/validation.md) for checks actually
-performed. Other compatible JetBrains products have not been individually verified.
+pinned verification targets. Other compatible JetBrains products have not been
+individually verified.
 
 ## Install
 

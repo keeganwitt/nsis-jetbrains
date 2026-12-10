@@ -13,6 +13,7 @@ object NsisCatalog {
         "!ifndef", "!if", "!ifmacrodef", "!ifmacrondef", "!else", "!endif", "!insertmacro", "!macro",
         "!macroend", "!macroundef", "!searchparse", "!searchreplace"
     )
+    val directiveNames = directives.mapTo(hashSetOf()) { it.lowercase(Locale.ROOT) }
     val variables = (0..9).map { "${'$'}$it" } + (0..9).map { "${'$'}R$it" } + listOf(
         "CMDLINE", "INSTDIR", "OUTDIR", "LANGUAGE", "PROGRAMFILES", "PROGRAMFILES32", "PROGRAMFILES64",
         "COMMONFILES", "COMMONFILES32", "COMMONFILES64", "DESKTOP", "EXEDIR", "EXEFILE", "EXEPATH",

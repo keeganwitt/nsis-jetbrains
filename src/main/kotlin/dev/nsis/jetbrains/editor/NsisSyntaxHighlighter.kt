@@ -12,8 +12,7 @@ import com.intellij.psi.tree.IElementType
 import dev.nsis.jetbrains.NsisLexer
 import dev.nsis.jetbrains.NsisTokens
 import dev.nsis.jetbrains.model.NsisCatalog
-import dev.nsis.jetbrains.model.NsisInterpolations
-import dev.nsis.jetbrains.model.SymbolKind
+import dev.nsis.jetbrains.model.NsisIdentifiers
 import dev.nsis.jetbrains.psi.NsisTypes
 import java.util.Locale
 
@@ -24,6 +23,9 @@ class NsisHighlightLexer : LayeredLexer(object : NsisLexer() {
             val text = tokenText
             if (text.endsWith(':') && !text.contains("::")) return NsisTokens.LABEL
             if (text.lowercase(Locale.ROOT) in NsisCatalog.commandNames) return NsisTokens.COMMAND
+        }
+        if (type == NsisTypes.DIRECTIVE && tokenText.lowercase(Locale.ROOT) !in NsisCatalog.directiveNames) {
+            return NsisTypes.WORD
         }
         return type
     }
@@ -43,23 +45,59 @@ class NsisStringLexer : LexerBase() {
         end = endOffset
         index = 0
         val text = buffer.subSequence(startOffset, endOffset).toString()
-        val special = NsisInterpolations.scan(text).map {
-            val define = it.kind == SymbolKind.DEFINE
-            Piece(startOffset + it.range.startOffset - if (define) 2 else 1,
-                startOffset + it.range.endOffset + if (define) 1 else 0,
-                if (define) NsisTypes.DEFINE_REF else NsisTypes.VARIABLE)
-        } + Regex("\\$\\$|\\$\\\\.").findAll(text).map {
-            Piece(startOffset + it.range.first, startOffset + it.range.last + 1, NsisTokens.ESCAPE)
-        }.toList()
         pieces = buildList {
-            var offset = startOffset
-            for (piece in special.sortedBy { it.start }) {
-                if (piece.start < offset) continue
-                if (piece.start > offset) add(Piece(offset, piece.start, NsisTokens.STRING_TEXT))
-                add(piece)
-                offset = piece.end
+            var plainStart = 0
+            var i = 0
+            var closingBracesRemain = true
+            var closingParensRemain = true
+            var closingPercentsRemain = true
+            fun emit(start: Int, end: Int, type: IElementType) {
+                if (start > plainStart) add(Piece(startOffset + plainStart, startOffset + start, NsisTokens.STRING_TEXT))
+                add(Piece(startOffset + start, startOffset + end, type))
+                plainStart = end
             }
-            if (offset < endOffset) add(Piece(offset, endOffset, NsisTokens.STRING_TEXT))
+            while (i < text.length) {
+                if (text[i] != '$' || i + 1 == text.length) { i++; continue }
+                when (text[i + 1]) {
+                    '$' -> { emit(i, i + 2, NsisTokens.ESCAPE); i += 2 }
+                    '\\' -> {
+                        val end = (i + 3).coerceAtMost(text.length)
+                        if (end == i + 3) emit(i, end, NsisTokens.ESCAPE)
+                        i = end
+                    }
+                    '{' -> {
+                        if (!closingBracesRemain) { i += 2; continue }
+                        val end = text.indexOf('}', i + 2)
+                        if (end < 0) { closingBracesRemain = false; i += 2; continue }
+                        val name = text.substring(i + 2, end)
+                        if (name.isNotBlank() && '$' !in name) emit(i, end + 1, NsisTypes.DEFINE_REF)
+                        i = end + 1
+                    }
+                    '(' -> {
+                        if (!closingParensRemain) { i += 2; continue }
+                        val end = text.indexOf(')', i + 2)
+                        if (end < 0) { closingParensRemain = false; i += 2; continue }
+                        val name = text.substring(i + 2, end)
+                        if (name.isNotBlank() && '$' !in name) emit(i, end + 1, NsisTypes.LANG_REF)
+                        i = end + 1
+                    }
+                    '%' -> {
+                        if (!closingPercentsRemain) { i += 2; continue }
+                        val end = text.indexOf('%', i + 2)
+                        if (end < 0) { closingPercentsRemain = false; i += 2; continue }
+                        val name = text.substring(i + 2, end)
+                        if (name.isNotBlank() && '$' !in name) emit(i, end + 1, NsisTypes.VARIABLE)
+                        i = end + 1
+                    }
+                    else -> {
+                        var end = i + 1
+                        while (end < text.length && NsisIdentifiers.isVariablePart(text[end])) end++
+                        if (end > i + 1) emit(i, end, NsisTypes.VARIABLE)
+                        i = maxOf(end, i + 2)
+                    }
+                }
+            }
+            if (plainStart < text.length) add(Piece(startOffset + plainStart, endOffset, NsisTokens.STRING_TEXT))
         }
     }
     override fun getState() = 0

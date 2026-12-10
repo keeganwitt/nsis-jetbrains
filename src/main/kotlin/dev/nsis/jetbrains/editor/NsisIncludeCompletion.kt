@@ -3,6 +3,7 @@ package dev.nsis.jetbrains.editor
 import com.intellij.codeInsight.completion.CompletionResultSet
 import com.intellij.codeInsight.lookup.AutoCompletionPolicy
 import com.intellij.codeInsight.lookup.LookupElementBuilder
+import com.intellij.icons.AllIcons
 import com.intellij.openapi.progress.ProgressManager
 import dev.nsis.jetbrains.NsisFile
 import dev.nsis.jetbrains.model.NsisIncludes
@@ -24,13 +25,15 @@ object NsisIncludeCompletion {
         for (root in NsisIncludes.searchRoots(file, argument.line)) {
             ProgressManager.checkCanceled()
             val directory = NsisIncludes.findFrom(root, directoryPrefix)?.takeIf { it.isDirectory } ?: continue
-            for (child in directory.children) {
+            val children = directory.children.sortedWith(compareBy<com.intellij.openapi.vfs.VirtualFile>({ !it.isDirectory }, { it.name.lowercase() }))
+            for (child in children) {
                 ProgressManager.checkCanceled()
-                if ('$' in child.name) continue
+                if ('$' in child.name || (child.name.startsWith('.') && !filenamePrefix.startsWith('.'))) continue
                 val name = child.name + if (child.isDirectory) separator else ""
                 if (!offered.add(name)) continue
                 val path = directoryPrefix + name
-                val item = LookupElementBuilder.create(name).withIcon(child.fileType.icon)
+                val icon = if (child.isDirectory) AllIcons.Nodes.Folder else child.fileType.icon
+                val item = LookupElementBuilder.create(name).withIcon(icon)
                     .withTypeText(root.presentableUrl, true)
                     .withInsertHandler { insertion, _ ->
                         val document = insertion.document

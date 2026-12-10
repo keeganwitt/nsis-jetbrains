@@ -63,14 +63,17 @@ object NsisReferenceKinds {
         } else null
         "getfunctionaddress" -> if (operandIndex == 1) SymbolKind.FUNCTION else null
         "page", "uninstpage" -> {
-            val lastCallback = if (line.operands.firstOrNull()?.value.equals("custom", true)) 2 else 3
-            if (operandIndex in 1..lastCallback) SymbolKind.FUNCTION else null
+            if (line.operands.getOrNull(operandIndex)?.value?.startsWith('/') == true) null
+            else {
+                val lastCallback = if (line.operands.firstOrNull()?.value.equals("custom", true)) 2 else 3
+                if (operandIndex in 1..lastCallback) SymbolKind.FUNCTION else null
+            }
         }
         "pagecallbacks" -> if (operandIndex in 0..2) SymbolKind.FUNCTION else null
         "getlabeladdress" -> if (operandIndex == 1) SymbolKind.LABEL else null
         "goto" -> if (operandIndex == 0) SymbolKind.LABEL else null
         "ifabort", "iferrors", "ifrebootflag", "ifsilent", "ifshellvarcontextall", "ifrtllanguage" -> if (operandIndex in 0..1) SymbolKind.LABEL else null
-        "iffileexists" -> if (operandIndex in 1..2) SymbolKind.LABEL else null
+        "iffileexists", "iswindow" -> if (operandIndex in 1..2) SymbolKind.LABEL else null
         "messagebox" -> {
             val firstJump = if (line.operands.getOrNull(2)?.value.equals("/SD", true)) 5 else 3
             if (operandIndex == firstJump || operandIndex == firstJump + 2) SymbolKind.LABEL else null
@@ -118,7 +121,7 @@ class NsisSymbolReference(element: NsisAtom, range: TextRange, private val name:
     override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> {
         val file = element.containingFile as? NsisFile ?: return ResolveResult.EMPTY_ARRAY
         return NsisIncludes.graph(file).symbols(file, element.textOffset)
-            .filter { it.name == name && it.kind == kind }
+            .filter { it.name.equals(name, ignoreCase = true) && it.kind == kind }
             .map { PsiElementResolveResult(it.element) }.toTypedArray()
     }
     override fun getVariants(): Array<Any> = emptyArray()

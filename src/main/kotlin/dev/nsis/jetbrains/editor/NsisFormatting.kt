@@ -141,18 +141,23 @@ private class NsisFormatRoot(private val source: String, private val indentSize:
         private val comments = setOf(NsisTokens.LINE_COMMENT, NsisTokens.BLOCK_COMMENT, NsisTokens.UNTERMINATED_COMMENT)
         private val openings = mapOf(
             "function" to "functionend", "section" to "sectionend", "sectiongroup" to "sectiongroupend",
-            "pageex" to "pageexend", "!macro" to "!macroend", "!if" to "!endif", "!ifdef" to "!endif",
-            "!ifndef" to "!endif", "!ifmacrodef" to "!endif", "!ifmacrondef" to "!endif",
-            "${'$'}{if}" to "${'$'}{endif}", "${'$'}{ifnot}" to "${'$'}{endif}", "${'$'}{unless}" to "${'$'}{endif}",
-            "${'$'}{select}" to "${'$'}{endselect}", "${'$'}{switch}" to "${'$'}{endswitch}",
-            "${'$'}{while}" to "${'$'}{endwhile}", "${'$'}{for}" to "${'$'}{next}", "${'$'}{foreach}" to "${'$'}{next}",
+            "subsection" to "subsectionend", "pageex" to "pageexend", "!macro" to "!macroend",
+            "!if" to "!endif", "!ifdef" to "!endif", "!ifndef" to "!endif", "!ifmacrodef" to "!endif",
+            "!ifmacrondef" to "!endif", "${'$'}{if}" to "${'$'}{endif}", "${'$'}{ifnot}" to "${'$'}{endif}",
+            "${'$'}{unless}" to "${'$'}{endif}", "${'$'}{select}" to "${'$'}{endselect}",
+            "${'$'}{switch}" to "${'$'}{endswitch}", "${'$'}{while}" to "${'$'}{endwhile}",
+            "${'$'}{for}" to "${'$'}{next}", "${'$'}{foreach}" to "${'$'}{next}",
             "${'$'}{do}" to "${'$'}{loop}", "${'$'}{dowhile}" to "${'$'}{loop}", "${'$'}{dountil}" to "${'$'}{loop}"
         )
         private val alternatives = mapOf(
             "!else" to "!endif", "${'$'}{else}" to "${'$'}{endif}", "${'$'}{elseif}" to "${'$'}{endif}",
-            "${'$'}{elseifnot}" to "${'$'}{endif}", "${'$'}{andif}" to "${'$'}{endif}", "${'$'}{andifnot}" to "${'$'}{endif}",
-            "${'$'}{orif}" to "${'$'}{endif}", "${'$'}{orifnot}" to "${'$'}{endif}"
+            "${'$'}{elseifnot}" to "${'$'}{endif}", "${'$'}{elseunless}" to "${'$'}{endif}",
+            "${'$'}{andif}" to "${'$'}{endif}", "${'$'}{andifnot}" to "${'$'}{endif}", "${'$'}{andunless}" to "${'$'}{endif}",
+            "${'$'}{orif}" to "${'$'}{endif}", "${'$'}{orifnot}" to "${'$'}{endif}", "${'$'}{orunless}" to "${'$'}{endif}"
         )
-        private val cases = setOf("${'$'}{case}", "${'$'}{caseelse}", "${'$'}{default}")
+        private val cases = setOf(
+            "${'$'}{case}", "${'$'}{case2}", "${'$'}{case3}", "${'$'}{case4}", "${'$'}{case5}",
+            "${'$'}{caseelse}", "${'$'}{default}"
+        )
     }
 }

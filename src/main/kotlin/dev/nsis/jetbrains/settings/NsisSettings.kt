@@ -1,5 +1,6 @@
 package dev.nsis.jetbrains.settings
 
+import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
 import com.intellij.openapi.components.PersistentStateComponent
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.State
@@ -67,7 +68,10 @@ class NsisConfigurable(private val project: Project) : Configurable {
         val state = NsisSettings.get(project).state
         return enteredDirectories() != state.includeDirectories || sdk?.text.orEmpty().trim() != state.sdkDirectory
     }
-    override fun apply() { NsisSettings.get(project).update(enteredDirectories(), sdk?.text.orEmpty()) }
+    override fun apply() {
+        NsisSettings.get(project).update(enteredDirectories(), sdk?.text.orEmpty())
+        DaemonCodeAnalyzer.getInstance(project).restart()
+    }
     override fun reset() {
         val state = NsisSettings.get(project).state
         directories?.text = state.includeDirectories.joinToString("\n")

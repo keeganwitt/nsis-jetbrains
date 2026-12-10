@@ -82,7 +82,7 @@ class NsisModel private constructor(val file: NsisFile) {
                 else -> {
                     val argument = line.arguments.firstOrNull() ?: continue
                     val name = argument.literal ?: continue
-                    if (name.endsWith(':') && !name.contains("::")) {
+                    if (name.endsWith(':') && name.length > 1 && !name.contains("::")) {
                         val label = name.dropLast(1)
                         add(NsisSymbol(label, SymbolKind.LABEL, argument, if (label.startsWith('.')) null else scopeAt(line.offset)))
                     }
@@ -94,7 +94,8 @@ class NsisModel private constructor(val file: NsisFile) {
     fun lineAt(offset: Int): NsisLine? = lines.firstOrNull { offset in it.element.textRange.startOffset..it.element.textRange.endOffset }
 
     fun scopeAt(offset: Int): Int? = blocks.lastOrNull {
-        it.kind in scopeKinds && offset >= it.opening.offset && offset < it.range.endOffset
+        it.kind in scopeKinds && offset >= it.opening.offset &&
+            if (it.closing == null) offset <= it.range.endOffset else offset < it.range.endOffset
     }?.opening?.offset
 
     fun visible(symbol: NsisSymbol, offset: Int): Boolean {
@@ -128,7 +129,7 @@ class NsisModel private constructor(val file: NsisFile) {
     }
 
     companion object {
-        private val endings = mapOf("function" to "functionend", "section" to "sectionend", "sectiongroup" to "sectiongroupend", "pageex" to "pageexend", "!macro" to "!macroend")
+        private val endings = mapOf("function" to "functionend", "section" to "sectionend", "sectiongroup" to "sectiongroupend", "subsection" to "subsectionend", "pageex" to "pageexend", "!macro" to "!macroend")
         private val scopeKinds = setOf("function", "section", "!macro")
         private val uncertainCommands = setOf("!if", "!ifdef", "!ifndef", "!ifmacrodef", "!ifmacrondef", "!else", "!endif", "!macro", "!insertmacro", "!include")
 
