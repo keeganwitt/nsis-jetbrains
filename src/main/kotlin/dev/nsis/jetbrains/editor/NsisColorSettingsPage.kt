@@ -18,6 +18,7 @@ class NsisColorSettingsPage : ColorSettingsPage {
         Section "Install"
           SetOutPath "${'$'}INSTDIR"
           DetailPrint "Installing ${'$'}{APP}${'$'}\n"
+          nsExec::Exec '"${'$'}INSTDIR\app.exe"'
         done:
         SectionEnd
     """.trimIndent()
@@ -25,6 +26,7 @@ class NsisColorSettingsPage : ColorSettingsPage {
     override fun getColorDescriptors() = ColorDescriptor.EMPTY_ARRAY
     override fun getAttributeDescriptors() = arrayOf(
         AttributesDescriptor("Commands", NsisSyntaxHighlighter.COMMAND),
+        AttributesDescriptor("Plugin calls", NsisSyntaxHighlighter.PLUGIN_CALL),
         AttributesDescriptor("Preprocessor directives", NsisSyntaxHighlighter.DIRECTIVE),
         AttributesDescriptor("Variables", NsisSyntaxHighlighter.VARIABLE),
         AttributesDescriptor("Defines and language strings", NsisSyntaxHighlighter.DEFINE),

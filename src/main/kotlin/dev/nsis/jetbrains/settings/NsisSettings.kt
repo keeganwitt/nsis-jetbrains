@@ -6,13 +6,14 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
 import com.intellij.openapi.components.service
+import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.util.ModificationTracker
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
-import com.intellij.ui.components.JBTextField
 import java.awt.BorderLayout
 import java.awt.GridLayout
 import java.util.concurrent.atomic.AtomicLong
@@ -45,12 +46,19 @@ class NsisSettings : PersistentStateComponent<NsisSettings.Data>, ModificationTr
 
 class NsisConfigurable(private val project: Project) : Configurable {
     private var directories: JBTextArea? = null
-    private var sdk: JBTextField? = null
+    private var sdk: TextFieldWithBrowseButton? = null
 
     override fun getDisplayName() = "NSIS"
     override fun createComponent(): JComponent {
         val roots = JBTextArea(8, 60)
-        val sdkInput = JBTextField()
+        val sdkInput = TextFieldWithBrowseButton().apply {
+            addBrowseFolderListener(
+                project,
+                FileChooserDescriptorFactory.createSingleFolderDescriptor()
+                    .withTitle("Select NSIS SDK Directory")
+                    .withDescription("Choose the NSIS installation directory containing an Include folder.")
+            )
+        }
         directories = roots
         sdk = sdkInput
         return JPanel(BorderLayout(0, 12)).apply {
@@ -70,7 +78,7 @@ class NsisConfigurable(private val project: Project) : Configurable {
     }
     override fun apply() {
         NsisSettings.get(project).update(enteredDirectories(), sdk?.text.orEmpty())
-        DaemonCodeAnalyzer.getInstance(project).restart()
+        DaemonCodeAnalyzer.getInstance(project).restart(this)
     }
     override fun reset() {
         val state = NsisSettings.get(project).state

@@ -324,4 +324,19 @@ class NsisCommandAssistanceTest : BasePlatformTestCase() {
         myFixture.lookup!!.items.first { it.lookupString == "visibleDir/" }.renderElement(folderPresentation)
         assertEquals(com.intellij.icons.AllIcons.Nodes.Folder, folderPresentation.icon)
     }
+
+    fun testUserSymbolDocumentationAndExpandedCommandMetadata() {
+        context("!define APP \"Example\"\nName \"${'$'}{AP<caret>P}\"\n")
+        val target = NsisDocumentationTargetProvider().documentationTargets(myFixture.file, myFixture.caretOffset).single() as dev.nsis.jetbrains.editor.NsisSymbolDocumentationTarget
+        val html = target.documentationHtml()!!
+        assertTrue(html.contains("!define APP &quot;Example&quot;"))
+        assertTrue(html.contains("Define"))
+
+        assertContainsElements(completion("SetCompressor <caret>"), "lzma", "zlib", "bzip2")
+        assertContainsElements(completion("SetOverwrite <caret>"), "ifnewer", "on", "off")
+        assertContainsElements(completion("FileOpen ${'$'}0 \"log.txt\" <caret>"), "r", "w", "a")
+        for (name in listOf("CreateDirectory", "CreateShortcut", "CopyFiles", "Delete", "RMDir", "IntOp", "LangString", "VIAddVersionKey", "Var", "Section", "Function", "Page", "!macro")) {
+            assertNotNull(name, NsisCommandMetadata.find(name))
+        }
+    }
 }

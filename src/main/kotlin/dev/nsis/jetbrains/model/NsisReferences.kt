@@ -22,6 +22,7 @@ object NsisInterpolations {
     fun scan(text: String): List<NsisInterpolation> = buildList {
         var i = 0
         var closingBracesRemain = true
+        var closingParensRemain = true
         while (i < text.length) {
             if (i % 1024 == 0) com.intellij.openapi.progress.ProgressManager.checkCanceled()
             if (text[i] != '$' || i + 1 == text.length) { i++; continue }
@@ -34,6 +35,14 @@ object NsisInterpolations {
                     if (end < 0) { closingBracesRemain = false; i += 2; continue }
                     val name = text.substring(i + 2, end)
                     if (name.isNotBlank() && '$' !in name) add(NsisInterpolation(name, SymbolKind.DEFINE, TextRange(i + 2, end)))
+                    i = end + 1
+                }
+                '(' -> {
+                    if (!closingParensRemain) { i += 2; continue }
+                    val end = text.indexOf(')', i + 2)
+                    if (end < 0) { closingParensRemain = false; i += 2; continue }
+                    val name = text.substring(i + 2, end)
+                    if (name.isNotBlank() && '$' !in name) add(NsisInterpolation(name, SymbolKind.LANG_STRING, TextRange(i + 2, end)))
                     i = end + 1
                 }
                 else -> {

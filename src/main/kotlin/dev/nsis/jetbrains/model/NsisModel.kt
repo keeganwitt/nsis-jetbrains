@@ -29,7 +29,7 @@ data class NsisLine(val element: NsisStatement, val arguments: List<NsisArgument
     }
 }
 
-enum class SymbolKind { FUNCTION, LABEL, MACRO, DEFINE, VARIABLE }
+enum class SymbolKind { FUNCTION, LABEL, MACRO, DEFINE, VARIABLE, LANG_STRING }
 
 data class NsisSymbol(val name: String, val kind: SymbolKind, val argument: NsisArgument, val scope: Int? = null) {
     val element: NsisAtom get() = argument.element
@@ -77,7 +77,12 @@ class NsisModel private constructor(val file: NsisFile) {
                         parameter.literal?.let { add(NsisSymbol(it, SymbolKind.DEFINE, parameter, line.offset)) }
                     }
                 }
-                "!define" -> first?.literal?.let { add(NsisSymbol(it, SymbolKind.DEFINE, first)) }
+                "!define", "!tempfile", "!searchreplace" -> first?.literal?.let { add(NsisSymbol(it, SymbolKind.DEFINE, first)) }
+                "section", "sectiongroup", "subsection" -> {
+                    val indexArg = line.operands.filterNot { it.value.startsWith('/') }.getOrNull(1)
+                    indexArg?.literal?.takeIf { it.isNotEmpty() }?.let { add(NsisSymbol(it, SymbolKind.DEFINE, indexArg)) }
+                }
+                "langstring", "licenselangstring" -> first?.literal?.let { add(NsisSymbol(it, SymbolKind.LANG_STRING, first)) }
                 "var" -> first?.literal?.let { add(NsisSymbol(it, SymbolKind.VARIABLE, first)) }
                 else -> {
                     val argument = line.arguments.firstOrNull() ?: continue

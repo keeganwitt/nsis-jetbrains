@@ -14,8 +14,10 @@
         <lang.syntaxHighlighterFactory language="NSIS" implementationClass="dev.nsis.jetbrains.editor.NsisSyntaxHighlighterFactory"/>
         <colorSettingsPage implementation="dev.nsis.jetbrains.editor.NsisColorSettingsPage"/>
         <lang.commenter language="NSIS" implementationClass="dev.nsis.jetbrains.editor.NsisCommenter"/>
+        <quoteHandler fileType="NSIS" className="dev.nsis.jetbrains.editor.NsisQuoteHandler"/>
         <lang.foldingBuilder language="NSIS" implementationClass="dev.nsis.jetbrains.editor.NsisFoldingBuilder"/>
         <lang.psiStructureViewFactory language="NSIS" implementationClass="dev.nsis.jetbrains.editor.NsisStructureViewFactory"/>
+        <gotoSymbolContributor implementation="dev.nsis.jetbrains.editor.NsisGoToSymbolContributor"/>
         <completion.contributor language="NSIS" implementationClass="dev.nsis.jetbrains.editor.NsisCompletionContributor"/>
         <platform.backend.documentation.targetProvider implementation="dev.nsis.jetbrains.editor.NsisDocumentationTargetProvider"/>
         <platform.backend.documentation.lookupElementTargetProvider implementation="dev.nsis.jetbrains.editor.NsisLookupDocumentationTargetProvider"/>
