@@ -32,7 +32,7 @@ import dev.nsis.jetbrains.psi.NsisAtom
 class NsisFindUsagesProvider : FindUsagesProvider {
     override fun canFindUsagesFor(element: PsiElement) = (element as? NsisAtomMixin)?.declaration() != null
     override fun getHelpId(element: PsiElement): String? = null
-    override fun getType(element: PsiElement) = (element as? NsisAtomMixin)?.declaration()?.kind?.name?.lowercase() ?: "NSIS symbol"
+    override fun getType(element: PsiElement) = (element as? NsisAtomMixin)?.declaration()?.kind?.name?.lowercase()?.replace('_', ' ') ?: "NSIS symbol"
     override fun getDescriptiveName(element: PsiElement) = (element as? NsisAtomMixin)?.name ?: element.text
     override fun getNodeText(element: PsiElement, useFullName: Boolean) = getDescriptiveName(element)
 }

@@ -26,4 +26,5 @@ object NsisTokens {
     @JvmField val ESCAPE = NsisTokenType("ESCAPE")
     @JvmField val COMMAND = NsisTokenType("COMMAND")
     @JvmField val LABEL = NsisTokenType("LABEL")
+    @JvmField val PLUGIN_CALL = NsisTokenType("PLUGIN_CALL")
 }

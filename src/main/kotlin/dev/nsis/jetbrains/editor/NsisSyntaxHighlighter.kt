@@ -22,6 +22,8 @@ class NsisHighlightLexer : LayeredLexer(object : NsisLexer() {
         if (type == NsisTypes.WORD) {
             val text = tokenText
             if (text.endsWith(':') && !text.contains("::")) return NsisTokens.LABEL
+            val separator = text.indexOf("::")
+            if (separator > 0 && separator + 2 < text.length) return NsisTokens.PLUGIN_CALL
             if (text.lowercase(Locale.ROOT) in NsisCatalog.commandNames) return NsisTokens.COMMAND
         }
         if (type == NsisTypes.DIRECTIVE && tokenText.lowercase(Locale.ROOT) !in NsisCatalog.directiveNames) {
@@ -113,6 +115,7 @@ class NsisSyntaxHighlighter : SyntaxHighlighterBase() {
     override fun getHighlightingLexer() = NsisHighlightLexer()
     override fun getTokenHighlights(type: IElementType): Array<TextAttributesKey> = pack(when (type) {
         NsisTokens.COMMAND -> COMMAND
+        NsisTokens.PLUGIN_CALL -> PLUGIN_CALL
         NsisTypes.DIRECTIVE -> DIRECTIVE
         NsisTypes.VARIABLE -> VARIABLE
         NsisTypes.DEFINE_REF, NsisTypes.LANG_REF -> DEFINE
@@ -126,6 +129,7 @@ class NsisSyntaxHighlighter : SyntaxHighlighterBase() {
 
     companion object {
         val COMMAND = TextAttributesKey.createTextAttributesKey("NSIS.COMMAND", Colors.KEYWORD)
+        val PLUGIN_CALL = TextAttributesKey.createTextAttributesKey("NSIS.PLUGIN_CALL", Colors.STATIC_METHOD)
         val DIRECTIVE = TextAttributesKey.createTextAttributesKey("NSIS.DIRECTIVE", Colors.METADATA)
         val VARIABLE = TextAttributesKey.createTextAttributesKey("NSIS.VARIABLE", Colors.INSTANCE_FIELD)
         val DEFINE = TextAttributesKey.createTextAttributesKey("NSIS.DEFINE", Colors.CONSTANT)

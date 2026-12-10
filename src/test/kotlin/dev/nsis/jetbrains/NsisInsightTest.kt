@@ -294,4 +294,59 @@ class NsisInsightTest : BasePlatformTestCase() {
         script("Var Destination\nDetailPrint \"${'$'}${'$'}Des<caret>\"")
         assertFalse(complete().contains("Destination"))
     }
+
+    fun testLangStringSectionIndexAndPreprocessorDefines() {
+        script("LangString DESC_Main 1033 \"Main\"\nLangString DESC_Extra 1033 \"Extra\"\nDetailPrint \"${'$'}(DESC_Ma<caret>in)\"\n")
+        assertEquals(listOf("DESC_Main"), targets())
+        script("LangString DESC_Main 1033 \"Main\"\nLangString DESC_Extra 1033 \"Extra\"\nDetailPrint \"${'$'}(DESC_<caret>)\"\n")
+        assertContainsElements(complete(), "DESC_Main", "DESC_Extra")
+        script("Section \"Core\" SEC_CORE\nSectionEnd\nSectionSetFlags ${'$'}{SEC_CO<caret>RE} 1\n")
+        assertEquals(listOf("SEC_CORE"), targets())
+        script("!tempfile TMP_FILE\n!searchreplace OUT \"a\" \"a\" \"b\"\nDetailPrint \"${'$'}{TMP_FI<caret>LE}\"\n")
+        assertEquals(listOf("TMP_FILE"), targets())
+        script("!searchreplace OUT \"a\" \"a\" \"b\"\nDetailPrint \"${'$'}{O<caret>UT}\"\n")
+        assertEquals(listOf("OUT"), targets())
+    }
+
+    fun testExpandedFoldingHierarchicalStructureGoToSymbolAndPluginHighlighting() {
+        val file = script("""
+            /* multi-line
+               comment */
+            !ifdef MODE
+            SectionGroup "Tools" GRP_TOOLS
+              Section "Core" SEC_CORE
+                ${'$'}{If} ${'$'}0 == 1
+                  nsExec::Exec "tool.exe"
+                ${'$'}{EndIf}
+              SectionEnd
+            SectionGroupEnd
+            !endif
+            PageEx instfiles
+            PageExEnd
+            Function TopFunc
+            local_only:
+            FunctionEnd
+        """)
+        val folds = NsisFoldingBuilder().buildFoldRegions(file, myFixture.editor.document, false)
+        assertTrue("Expected at least 6 fold regions, got ${folds.size}", folds.size >= 6)
+
+        val rootChildren = NsisStructureElement(file, file.name).children
+        val group = rootChildren.first { it.presentation.presentableText == "sectiongroup Tools" }
+        assertEquals(1, group.children.size)
+        assertEquals("section Core", group.children.single().presentation.presentableText)
+        assertTrue(rootChildren.any { it.presentation.presentableText == "pageex instfiles" })
+
+        val names = mutableListOf<String>()
+        dev.nsis.jetbrains.editor.NsisGoToSymbolContributor().processNames(
+            { names.add(it); true },
+            com.intellij.psi.search.GlobalSearchScope.projectScope(project),
+            null
+        )
+        assertContainsElements(names, "TopFunc", "GRP_TOOLS", "SEC_CORE")
+        assertFalse(names.contains("local_only"))
+
+        val lexer = NsisHighlightLexer()
+        lexer.start("nsExec::Exec \"tool.exe\"\n")
+        assertEquals("PLUGIN_CALL", lexer.tokenType.toString())
+    }
 }

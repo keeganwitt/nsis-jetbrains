@@ -140,4 +140,14 @@ class NsisRefactoringTest : BasePlatformTestCase() {
         NsisRenameProcessor().findExistingNameConflicts(declaration(dupConflict, "One"), "two", fnConflicts)
         assertFalse(fnConflicts.isEmpty)
     }
+
+    fun testLangStringAndSectionIndexRename() {
+        val langFile = script("LangString DESC_Main 1033 \"Main\"\nDetailPrint \"${'$'}(DESC_Main)\"\n")
+        rename(langFile, "DESC_Main", "DESC_Core")
+        assertEquals("LangString DESC_Core 1033 \"Main\"\nDetailPrint \"${'$'}(DESC_Core)\"\n", langFile.text)
+
+        val secFile = script("Section \"Core\" SEC_CORE\nSectionEnd\nSectionSetFlags ${'$'}{SEC_CORE} 1\n")
+        rename(secFile, "SEC_CORE", "SEC_MAIN")
+        assertEquals("Section \"Core\" SEC_MAIN\nSectionEnd\nSectionSetFlags ${'$'}{SEC_MAIN} 1\n", secFile.text)
+    }
 }

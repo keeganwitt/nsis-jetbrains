@@ -31,6 +31,7 @@ class NsisCompletionContributor : CompletionContributor() {
                 (beforeOffset.node.elementType != NsisTokens.BLOCK_COMMENT || beforeOffset.textRange.endOffset > offset))) return
         val before = file.text.substring(0, offset)
         val define = Regex("(?<!\\$)(?:\\$\\$)*\\$\\{([A-Za-z_0-9.]*)$").find(before)
+        val langString = Regex("(?<!\\$)(?:\\$\\$)*\\$\\(([A-Za-z_0-9.]*)$").find(before)
         val variable = Regex("(?<!\\$)(?:\\$\\$)*\\$([${NsisIdentifiers.VARIABLE_CHARACTERS}]*)$").find(before)
         val symbols by lazy { NsisIncludes.graph(file).symbols(file, offset) }
         fun offer(names: Iterable<String>, prefix: String, type: String) {
@@ -45,6 +46,10 @@ class NsisCompletionContributor : CompletionContributor() {
         }
         if (define != null) {
             offer(NsisCatalog.defines + symbols.filter { it.kind == SymbolKind.DEFINE }.map { it.name }, define.groupValues[1], "define")
+            return
+        }
+        if (langString != null) {
+            offer(symbols.filter { it.kind == SymbolKind.LANG_STRING }.map { it.name }, langString.groupValues[1], "lang string")
             return
         }
         if (variable != null) {
