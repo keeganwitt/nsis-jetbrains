@@ -17,16 +17,21 @@ import dev.nsis.jetbrains.model.NsisModel
 import dev.nsis.jetbrains.model.NsisReferenceKinds
 import dev.nsis.jetbrains.model.SymbolKind
 import dev.nsis.jetbrains.psi.NsisStatement
+import java.util.Locale
 
 class NsisCompletionContributor : CompletionContributor() {
     override fun fillCompletionVariants(parameters: CompletionParameters, result: CompletionResultSet) {
         val file = parameters.originalFile as? NsisFile ?: return
         val offset = parameters.offset.coerceAtMost(file.textLength)
-        val leaf = file.findElementAt((offset - 1).coerceAtLeast(0))
-        if (leaf?.node?.elementType in setOf(NsisTokens.LINE_COMMENT, NsisTokens.BLOCK_COMMENT, NsisTokens.UNTERMINATED_COMMENT)) return
+        val commentTokens = setOf(NsisTokens.LINE_COMMENT, NsisTokens.BLOCK_COMMENT, NsisTokens.UNTERMINATED_COMMENT)
+        val atOffset = file.findElementAt(offset)
+        val beforeOffset = if (offset > 0) file.findElementAt(offset - 1) else null
+        if ((atOffset != null && atOffset.node.elementType in commentTokens && atOffset.textRange.startOffset < offset) ||
+            (beforeOffset != null && beforeOffset.node.elementType in commentTokens &&
+                (beforeOffset.node.elementType != NsisTokens.BLOCK_COMMENT || beforeOffset.textRange.endOffset > offset))) return
         val before = file.text.substring(0, offset)
-        val define = Regex("\\$\\{([A-Za-z_0-9.]*)$").find(before)
-        val variable = Regex("(?<!\\$)\\$([${NsisIdentifiers.VARIABLE_CHARACTERS}]*)$").find(before)
+        val define = Regex("(?<!\\$)(?:\\$\\$)*\\$\\{([A-Za-z_0-9.]*)$").find(before)
+        val variable = Regex("(?<!\\$)(?:\\$\\$)*\\$([${NsisIdentifiers.VARIABLE_CHARACTERS}]*)$").find(before)
         val symbols by lazy { NsisIncludes.graph(file).symbols(file, offset) }
         fun offer(names: Iterable<String>, prefix: String, type: String) {
             val matching = result.withPrefixMatcher(prefix)
@@ -51,7 +56,8 @@ class NsisCompletionContributor : CompletionContributor() {
         val line = NsisModel.get(copiedFile).lineAt(parameters.position.textOffset) ?: return
         val argumentIndex = line.arguments.indexOfFirst { parameters.position.textOffset in it.range.startOffset until it.range.endOffset }
         if (argumentIndex <= 0) {
-            val prefix = before.takeLastWhile { !it.isWhitespace() }
+            val start = line.arguments.firstOrNull()?.range?.startOffset?.coerceAtMost(offset) ?: offset
+            val prefix = before.substring(start)
             offer(if (prefix.startsWith('!')) NsisCatalog.directives else NsisCatalog.commands + NsisCatalog.directives, prefix, "NSIS")
             return
         }
@@ -87,14 +93,14 @@ class NsisCompletionContributor : CompletionContributor() {
         }
         if (!argument.quoted && (prefix.isEmpty() || prefix.startsWith('/'))) {
             val available = info.switches.filter { it.afterOperands == argument.semanticIndex &&
-                argument.line.operands.take(argument.operandIndex).none { operand -> it.matches(operand.value) } }
+                (it.repeatable || argument.line.operands.take(argument.operandIndex).none { operand -> it.matches(operand.value) }) }
             offer(available.map { it.name })
         }
         val parameter = info.parameters.getOrNull(argument.semanticIndex)
             ?: info.parameters.lastOrNull()?.takeIf { it.repeated } ?: return
         if (parameter.combined) {
-            val used = prefix.substringBeforeLast('|', "").split('|').toSet()
-            offer(parameter.choices.filterNot { it in used }, prefix.substringAfterLast('|'))
+            val used = prefix.substringBeforeLast('|', "").split('|').map { it.lowercase(Locale.ROOT) }.toSet()
+            offer(parameter.choices.filterNot { it.lowercase(Locale.ROOT) in used }, prefix.substringAfterLast('|'))
         } else offer(parameter.choices)
     }
 }

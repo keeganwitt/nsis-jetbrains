@@ -303,4 +303,25 @@ class NsisCommandAssistanceTest : BasePlatformTestCase() {
         choose("child.nsh")
         assertEquals("!include \"space dir/child.nsh\"", myFixture.editor.document.text)
     }
+
+    fun testArgumentAndIncludeCompletionOnNonFinalLines() {
+        assertEquals(1, context("WriteRegStr HKCU <caret>\nDetailPrint \"next\"\n")!!.operandIndex)
+        assertContainsElements(completion("RequestExecutionLevel <caret>\nSectionEnd\n"), "user", "admin")
+        myFixture.addFileToProject("nonfinal.nsh", "")
+        assertContainsElements(completion("!include <caret>\nName \"App\"\n"), "nonfinal.nsh")
+    }
+
+    fun testRepeatableFileExcludeSwitchCaseInsensitiveFlagsAndStrCpyAnchor() {
+        assertContainsElements(completion("File /x \"*.pdb\" /<caret>"), "/x")
+        assertFalse(completion("MessageBox mb_ok|<caret> \"Hi\"").contains("MB_OK"))
+        assertTrue(NsisCommandMetadata.find("StrCpy")!!.url.endsWith("#strcpy"))
+        myFixture.addFileToProject(".hidden/secret.nsh", "")
+        myFixture.addFileToProject("visibleDir/item.nsh", "")
+        val items = completion("!include <caret>")
+        assertContainsElements(items, "visibleDir/")
+        assertFalse(items.contains(".hidden/"))
+        val folderPresentation = com.intellij.codeInsight.lookup.LookupElementPresentation()
+        myFixture.lookup!!.items.first { it.lookupString == "visibleDir/" }.renderElement(folderPresentation)
+        assertEquals(com.intellij.icons.AllIcons.Nodes.Folder, folderPresentation.icon)
+    }
 }

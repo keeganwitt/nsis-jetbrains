@@ -24,7 +24,8 @@ BQBODY = ([^`\r\n$]|{ESC}|\$[^\\`\r\n]|{CONT})*
 IDENT = [a-zA-Z_0-9.]+
 BLOCK = [/][*]([^*]|[*]+[^*/])*[*]+[/]
 OPENBLOCK = [/][*]([^*]|[*]+[^*/])*[*]*
-WORDPART = [^ \t\f\r\n\"'`$;#!]
+WCHAR = [^ \t\f\r\n\"'`$;#!\\/]
+WBODY = ({WCHAR}|\\+[^\\/ \t\f\r\n\"'`$;#!]|\/+[^/* \t\f\r\n\"'`$;#!])
 
 %%
 {SPACE}                    { return TokenType.WHITE_SPACE; }
@@ -45,5 +46,6 @@ WORDPART = [^ \t\f\r\n\"'`$;#!]
 \${IDENT}                  { return VARIABLE; }
 {ESC}                      { return SYMBOL; }
 "!"[a-zA-Z_]+             { return DIRECTIVE; }
-{WORDPART}+                { return WORD; }
+{WBODY}*\/+ / [^*]        { return WORD; }
+{WBODY}+                  { return WORD; }
 [^]                        { return SYMBOL; }

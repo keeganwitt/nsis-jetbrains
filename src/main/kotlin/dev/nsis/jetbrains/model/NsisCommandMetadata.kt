@@ -18,7 +18,8 @@ data class NsisSwitch(
     val description: String,
     val takesValue: Boolean = false,
     val choices: List<String> = emptyList(),
-    val afterOperands: Int = 0
+    val afterOperands: Int = 0,
+    val repeatable: Boolean = false
 ) {
     fun matches(value: String): Boolean = if (name.endsWith('=')) value.startsWith(name, true) else value.equals(name, true)
     val presentation: String get() = "[$name${if (takesValue) " value" else if (name.endsWith('=')) "value" else ""}]"
@@ -82,7 +83,7 @@ object NsisCommandMetadata {
             p("source", "Source file or wildcard on the build system.", repeated = true), switches = listOf(
                 NsisSwitch("/nonfatal", "Allow unmatched source files without a fatal error."),
                 NsisSwitch("/a", "Preserve source file attributes."), NsisSwitch("/r", "Include matching files recursively."),
-                NsisSwitch("/x", "Exclude a filename or wildcard.", takesValue = true),
+                NsisSwitch("/x", "Exclude a filename or wildcard.", takesValue = true, repeatable = true),
                 NsisSwitch("/oname=", "Set the destination filename; use with a single source file.")
             )),
         command("Exec", "Start a process and continue without waiting for it.", "exec", "Exec '\"${'$'}INSTDIR\\app.exe\"'", p("command", "Executable command line, including any arguments.")),
@@ -106,7 +107,7 @@ object NsisCommandMetadata {
         command("DeleteRegValue", "Remove one named registry value.", "deleteregvalue", "DeleteRegValue HKCU \"Software\\Example\" \"Path\"", root(), subkey(), valueName()),
         command("SetRegView", "Select the registry view used by following registry instructions.", "setregview", "SetRegView 64", p("view", "32-bit, 64-bit, or the installer's default registry view.", choices = listOf("32", "64", "default", "lastused"))),
         command("SetOutPath", "Set the extraction directory, creating it if necessary.", "setoutpath", "SetOutPath \"${'$'}INSTDIR\"", p("directory", "Output directory assigned to ${'$'}OUTDIR.")),
-        command("StrCpy", "Copy all or part of a string into a variable.", "StrCpy", "StrCpy ${'$'}0 \"Example\" 3", output(), p("text", "Source string."), p("length", "Maximum characters to copy; negative values omit characters from the end.", true), p("start", "Source offset; negative values count from the end.", true)),
+        command("StrCpy", "Copy all or part of a string into a variable.", "strcpy", "StrCpy ${'$'}0 \"Example\" 3", output(), p("text", "Source string."), p("length", "Maximum characters to copy; negative values omit characters from the end.", true), p("start", "Source offset; negative values count from the end.", true)),
         command("StrCmp", "Compare two strings without case sensitivity and branch.", "strcmp", "StrCmp ${'$'}0 \"ready\" ready_label", p("left", "First string."), p("right", "Second string."), p("equal", "Jump target when equal."), p("different", "Jump target when different.", true)),
         command("IntCmp", "Compare signed integers and branch according to their ordering.", "intcmp", "IntCmp ${'$'}0 10 equal less greater", p("left", "First integer."), p("right", "Second integer."), p("equal", "Jump target when equal."), p("less", "Jump target when left is smaller.", true), p("greater", "Jump target when left is larger.", true)),
         command("Goto", "Jump to a label, relative instruction, or address stored in a variable.", "goto", "Goto finished", p("target", "Label, relative offset, or address variable.")),

@@ -242,4 +242,56 @@ class NsisInsightTest : BasePlatformTestCase() {
         script("Unicode true\nManifestDPIAware true\nManifestLongPathAware true\nName \"café ${'$'}{U+263A}\"\nSection Install\nFileWriteUTF16LE ${'$'}0 \"Welcome${'$'}\\r${'$'}\\n\"\nSectionEnd\n")
         assertTrue(errors().isEmpty())
     }
+
+    fun testCaseInsensitiveReferencesIsWindowAndPageSwitch() {
+        script("Function MyFunc\nFunctionEnd\nCall my<caret>func\n")
+        assertEquals(listOf("MyFunc"), targets())
+        script("Var MyVar\nDetailPrint \"${'$'}my<caret>var\"\n")
+        assertEquals(listOf("MyVar"), targets())
+        script("!define MyDef 1\nName \"${'$'}{my<caret>def}\"\n")
+        assertEquals(listOf("MyDef"), targets())
+        script("!macro MyMacro\n!macroend\n!insertmacro my<caret>macro\n")
+        assertEquals(listOf("MyMacro"), targets())
+        script("Function Test\nok:\nmiss:\nIsWindow ${'$'}0 o<caret>k miss\nFunctionEnd\n")
+        assertEquals(listOf("ok:"), targets())
+        script("Function MyFunc\nFunctionEnd\nPage custom MyFunc /ENABLE<caret>CANCEL\n")
+        val atom = PsiTreeUtil.getParentOfType(myFixture.file.findElementAt(myFixture.caretOffset), NsisAtom::class.java)
+        assertTrue(atom!!.references.isEmpty())
+    }
+
+    fun testLocalLabelsAtEndOfUnclosedBlockAndBareColon() {
+        script("Function Unclosed\ndone:\nGoto <caret>")
+        assertContainsElements(complete(), "done")
+        val file = script(":\n")
+        assertTrue(NsisModel.get(file).symbols.isEmpty())
+    }
+
+    fun testHighlightingForBoldSectionsAndStringLangAndEnvRefs() {
+        val lexer = NsisHighlightLexer()
+        lexer.start("Section !Required\nDetailPrint \"${'$'}(MY_LANG) ${'$'}%PATH%\"\nSectionEnd\n")
+        val tokens = mutableListOf<Pair<String, String>>()
+        while (lexer.tokenType != null) {
+            tokens.add(lexer.tokenType.toString() to lexer.tokenText)
+            lexer.advance()
+        }
+        assertTrue(tokens.contains("WORD" to "!Required"))
+        assertFalse(tokens.any { it.first == "DIRECTIVE" && it.second == "!Required" })
+        assertTrue(tokens.contains("LANG_REF" to "${'$'}(MY_LANG)"))
+        assertTrue(tokens.contains("VARIABLE" to "${'$'}%PATH%"))
+    }
+
+    fun testCompletionAfterBlockCommentAndDollarEscapes() {
+        script("/* note */<caret>")
+        assertContainsElements(complete(), "Function")
+        script("/* note */Fun<caret>")
+        assertContainsElements(complete(), "Function")
+        script("!define APP_NAME Test\n!define APP_VERSION 1\nDetailPrint \"${'$'}${'$'}${'$'}{APP_<caret>}\"")
+        assertContainsElements(complete(), "APP_NAME", "APP_VERSION")
+        script("!define APP_NAME Test\n!define APP_VERSION 1\nDetailPrint \"${'$'}${'$'}{APP_<caret>}\"")
+        assertFalse(complete().contains("APP_NAME"))
+        script("Var Destination\nDetailPrint \"${'$'}${'$'}${'$'}Des<caret>\"")
+        assertContainsElements(complete(), "Destination")
+        script("Var Destination\nDetailPrint \"${'$'}${'$'}Des<caret>\"")
+        assertFalse(complete().contains("Destination"))
+    }
 }

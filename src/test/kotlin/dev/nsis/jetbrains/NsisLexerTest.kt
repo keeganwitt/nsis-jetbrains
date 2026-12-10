@@ -72,4 +72,20 @@ class NsisLexerTest {
         val text = "${'$'}{".repeat(1_000_000) + " ${'$'}after"
         assertEquals(listOf("after"), NsisInterpolations.scan(text).map { it.name })
     }
+
+    @Test fun continuationWithoutPrecedingSpaceAndInlineBlockComment() {
+        val continued = tokens("Name\\\r\n\"Example\"\r\n")
+        assertEquals("WORD" to "Name", continued[0])
+        assertEquals("WHITE_SPACE" to "\\\r\n", continued[1])
+        assertEquals("STRING" to "\"Example\"", continued[2])
+
+        val inlineComment = tokens("foo/*comment*/bar\n")
+        assertEquals("WORD" to "foo", inlineComment[0])
+        assertEquals("BLOCK_COMMENT" to "/*comment*/", inlineComment[1])
+        assertEquals("WORD" to "bar", inlineComment[2])
+
+        val paths = tokens("headers/local.nsh headers\\local.nsh\n")
+        assertTrue(paths.contains("WORD" to "headers/local.nsh"))
+        assertTrue(paths.contains("WORD" to "headers\\local.nsh"))
+    }
 }
